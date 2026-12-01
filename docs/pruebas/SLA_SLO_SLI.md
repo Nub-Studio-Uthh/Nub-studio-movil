@@ -140,18 +140,40 @@ equipo, con margen debajo de esos límites.
 ## 4. Primera medición
 
 **Periodo:** del viernes 20 al lunes 23 de noviembre de 2026 (4 días completos, 96 horas). Los
-datos se toman el martes 24 de noviembre. El pipeline de Release del lunes 23 queda dentro del
-periodo.
+datos se tomaron el martes 1 de diciembre, porque el 24 de noviembre todavía no estaban todas
+las fuentes (la ejecución del SLA-02 del lunes 23 no llegó a medir; ver abajo).
 
 Presupuesto de error del SLA-01 en ese periodo: 96 h × 0.5 % = **29 min** para el SLO y
 96 h × 1 % = **58 min** para el SLA.
 
 | # | SLI medido | Resultado | SLO | SLA | Evidencia |
 | --- | --- | --- | --- | --- | --- |
-| SLA-01 | Disponibilidad del 20 al 23 de nov | _Se llena el 24 de nov_ | — | — | Captura del monitor en UptimeRobot |
-| SLA-02 | p95 y errores de la ejecución del lunes 23 de nov | _Se llena el 24 de nov_ | — | — | Enlace a la ejecución en Actions |
-| SLA-03 | Cierres y ANR, últimos 28 días | _Se llena el 24 de nov_ | — | — | Captura de Android vitals |
+| SLA-01 | Disponibilidad del 20 al 23 de nov | **100 %** (0 incidentes, 0 min caído) | ✅ ≥ 99.5 % | ✅ ≥ 99 % | [Captura de UptimeRobot](img/sla/sla01-uptimerobot.png) |
+| SLA-02 | p95 y errores de la ejecución programada del lunes 30 de nov | **p95 = 3.8 ms**, **0.00 %** de errores | ✅ < 1 s | ✅ < 1.5 s y < 1 % | [Release #24](https://github.com/Nub-Studio-Uthh/Nub-studio-movil/actions/runs/46498866058), etapa 05 |
+| SLA-03 | Cierres y ANR, del 3 de nov al 1 de dic | **0 cierres y 0 ANR** (0 usuarios afectados) | ✅ | ✅ | [Captura de Fallas y ANR](img/sla/sla03-fallas-anr.png) |
 | SLA-04 | Arranque en frío, versión 1.1.0 (Realme 7) | **281 ms** | ✅ < 2 s | ✅ < 5 s | [REPORTE_RENDIMIENTO.md](REPORTE_RENDIMIENTO.md), sección 6 |
+
+**Resultado: los 4 acuerdos se cumplen.** No se abrió ninguna issue de incumplimiento.
+
+Notas sobre la medición:
+
+- **SLA-01.** El monitor "NUB Studio API" lleva 11 días arriba sin interrupciones desde que se
+  creó el 19 de noviembre por la noche. Los últimos 7 y 30 días marcan 100 % y 0 incidentes, así
+  que el periodo del 20 al 23 también. Se usó 0 de los 29 min de presupuesto de error.
+- **SLA-02.** La ejecución programada del lunes 23
+  ([Release #23](https://github.com/Nub-Studio-Uthh/Nub-studio-movil/actions/runs/45242304722))
+  falló en la etapa 01 antes de llegar a la 05: `expo-doctor` marcó dos parches de Expo
+  desactualizados (`expo-build-properties` y `expo-splash-screen`) que salieron ese fin de
+  semana. No fue una falla del API y no cuenta como incumplimiento, pero ese lunes no hubo
+  medición. Se corrigió con la actualización de Expo en `develop` y se tomó la siguiente
+  ejecución programada, la del lunes 30. Lección: si la ejecución del lunes falla, se corrige y
+  se vuelve a lanzar el mismo día (Actions → Release → *Run workflow*), sin esperar a la semana
+  siguiente.
+- **SLA-03.** Android vitals todavía no calcula las tasas (muestra "–") porque hay pocos usuarios:
+  la app pasó a producción el 30 de noviembre. Como dice la sección 3, se tomó la lista de
+  **Fallas y ANR** percibidos por el usuario: del 3 de noviembre al 1 de diciembre no hay ningún
+  problema ni usuario afectado. Coincide con las pruebas de compatibilidad (#49): 0 cierres y 0
+  ANR en 6 emuladores, y ningún cierre en los 2 celulares reales.
 
 Mediciones anteriores, como referencia:
 

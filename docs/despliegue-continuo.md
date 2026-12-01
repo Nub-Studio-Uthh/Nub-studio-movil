@@ -36,7 +36,7 @@ las ramas y el versionado, en [branching-strategy.md](./branching-strategy.md).
           ▼                                                   │
    Google Play Console                                        │
      Prueba cerrada (alpha) ─> revisión de Google ─> testers  │
-     Producción (acceso otorgado el 20/11/2026)               │
+     Producción (1.1.0 publicada el 30/11/2026)               │
                                                               │
    PR release/x.y.z ─> develop  (cierra el release) ◀─────────┘
 ```
@@ -127,7 +127,7 @@ define `src/constants/links.js` y ninguna pantalla la usa todavía.
 | **Pruebas automáticas** | GitHub Actions, entorno temporal | PostgreSQL y backend temporales | — (APK local con `PERMITIR_HTTP=true`) | — | Pipelines 03, 05, 06 y 07 |
 | **Staging / UAT** | APK desde el enlace de expo.dev | Render | `preview` | — | Prueba manual del equipo y del cliente antes de publicar |
 | **Pre-producción** | App instalada desde Play | Render | `production` | **Prueba cerrada (alpha)** | 12+ testers inscritos |
-| **Producción** | App instalada desde Play | Render | `production` | **Producción** | Público (acceso otorgado el 20/11/2026; todavía sin versión publicada) |
+| **Producción** | App instalada desde Play | Render | `production` | **Producción** | Público: 1.1.0 publicada el 30/11/2026 en México |
 
 - El mismo AAB que pasa la prueba cerrada se **promueve** a producción; no se compila otra vez.
 - **Staging y producción comparten el backend de Render.** No hay un backend de staging aparte,
@@ -135,12 +135,28 @@ define `src/constants/links.js` y ninguna pantalla la usa todavía.
 - No se usan actualizaciones OTA (EAS Update): todo cambio de la app pasa por un build nuevo y
   por la revisión de Google.
 
-### Estado en Google Play (24/11/2026)
+### Estado en Google Play (01/12/2026)
 
 | Pista | Estado |
 | --- | --- |
 | Prueba cerrada (alpha) | Activa con la **1.1.0** (`versionCode` 4), disponible para los testers desde el 14/11/2026 |
-| Producción | **Acceso otorgado el 20/11/2026.** Todavía no se publica ninguna versión: la pista dice "Inactivo" |
+| Producción | **Publicada.** Acceso otorgado el 20/11/2026; la 1.1.0 se envió a revisión el 24/11/2026 y Google la publicó el 30/11/2026, al 100 % de los usuarios de México (#53) |
+
+Cualquier persona en México la encuentra en Play Store:
+[play.google.com/store/apps/details?id=com.nubstudio.movil](https://play.google.com/store/apps/details?id=com.nubstudio.movil).
+
+<table>
+  <tr>
+    <td><img src="pruebas/img/play-console/ficha-play-store.jpg" width="260" alt="Ficha de NUB Studio en Play Store, vista desde una cuenta que no es tester"></td>
+    <td><img src="pruebas/img/play-console/produccion-publicada.png" width="520" alt="Panel de Play Console: versión de producción publicada al 100 %"></td>
+  </tr>
+  <tr>
+    <td align="center">Ficha en Play Store, desde una cuenta que no es tester</td>
+    <td align="center">Play Console: "No tienes cambios no publicados" y producción al 100 %</td>
+  </tr>
+</table>
+
+Antes de publicarse:
 
 ![Prueba cerrada con la 1.1.0](pruebas/img/play-console/prueba-cerrada-1.1.0.png)
 
@@ -148,9 +164,9 @@ define `src/constants/links.js` y ninguna pantalla la usa todavía.
 
 ![Correo de Google Play que confirma el acceso a producción](pruebas/img/play-console/acceso-produccion-correo.png)
 
-Con el acceso a producción también se pueden usar pruebas abiertas. Se recomienda que la
-primera versión de producción ya traiga el Certificate Pinning (#159), que la 1.1.0 no
-trae (ver [seguridad.md](seguridad.md#11-revisión-del-apk-de-google-play-110)).
+La 1.1.0 no trae el Certificate Pinning (#159), que ya está en `develop`
+(ver [seguridad.md](seguridad.md#11-revisión-del-apk-de-google-play-110)). Llega a los usuarios
+con la siguiente versión, que se publica en producción como actualización.
 
 ---
 
