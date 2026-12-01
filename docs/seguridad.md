@@ -76,6 +76,7 @@ Cuando la corrección existe pero una dependencia interna todavía pide la versi
 | `shell-quote` | `>=1.11.0` | Aviso de seguridad en versiones anteriores. | — |
 | `source-map-js` | `>=1.2.2` | Aviso de seguridad en versiones anteriores. | — |
 | `node-forge` | `>=1.4.1` (queda en 1.4.2) | Siete avisos altos publicados en octubre de 2026 (GHSA-7wch-p9px-956x, GHSA-jc66-7q78-782g, GHSA-8hrf-8g6f-7xwp, GHSA-hqq3-7jhf-c5jx, GHSA-5x38-2vff-x55p, entre otros). Lo usa `@expo/cli` (firma de código y certificados); 1.4.1 es la primera versión corregida. | 31/10/2026 |
+| `cross-spawn` | `^7.1.0` (queda en 7.1.2) | Aviso crítico [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m), detectado por `pnpm audit` el 1 de diciembre de 2026: inyección de comandos en Windows al lanzar archivos `.bat`/`.cmd` (versiones 7.0.0 a 7.0.x). Lo usan herramientas de desarrollo (`@react-native/debugger-shell`, `@expo/spawn-async`, ESLint); no va dentro del APK. Se fija en la rama 7, la misma que piden las dependencias (`^7.0.x`), en lugar de saltar a la 8. | 01/12/2026 |
 
 **Dependabot** está configurado (`.github/dependabot.yml`) para abrir hacia `develop`:
 
