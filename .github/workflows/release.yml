@@ -1,10 +1,13 @@
 # PIPELINE DE RELEASE
-# Corre al crear o actualizar una rama release/*, cada lunes sobre develop
-# y de forma manual.
+# Corre al crear o actualizar una rama release/*, al integrar una versión a
+# main, cada lunes sobre develop y de forma manual.
 #
 #   04 Regresión (ci.yml completo) ─> 03 Integración ─┐
 #                                  ─> 05 Rendimiento ─┼ (en paralelo)
 #                                  ─> 07 Aceptación ──┘─> 07 Build UAT
+#                                                     └─> Despliegue a Google Play
+#                                                         (solo en main o a mano con
+#                                                          "enviar_a_play", #155)
 #
 # La regresión vuelve a correr todo ci.yml (01, 08, 02 y build) para
 # confirmar que lo que ya funcionaba sigue funcionando.
@@ -19,10 +22,15 @@ name: Release
 
 on:
   push:
-    branches: ['release/**']
+    branches: ['release/**', 'main']
   schedule:
     - cron: '0 7 * * 1' # lunes 01:00 hora de Huejutla (UTC-6)
   workflow_dispatch:
+    inputs:
+      enviar_a_play:
+        description: 'Compilar con el perfil production y enviar a la prueba interna de Google Play'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -195,6 +203,8 @@ jobs:
   uat:
     name: 07 · Build preview para el cliente (UAT)
     needs: aceptacion
+    # En main y en el envío a Play a mano no hace falta otro APK de prueba.
+    if: github.ref != 'refs/heads/main' && !inputs.enviar_a_play
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -213,3 +223,39 @@ jobs:
       - name: Build de prueba con EAS (distribución interna)
         if: env.EXPO_TOKEN != ''
         run: eas build --platform android --profile preview --non-interactive --no-wait
+
+  # DESPLIEGUE CONTINUO (#155)
+  # Al integrar una versión a main (o a mano con "enviar_a_play"), y solo si
+  # pasaron 03, 05 y 07, EAS compila el AAB con el perfil production
+  # (versionCode + 1) y, al terminar, EAS Submit lo sube a la pista
+  # "Prueba interna" de Google Play (submit.production en eas.json).
+  # La llave de la cuenta de servicio de Google vive en EAS, no en GitHub.
+  # La cuenta de servicio solo puede publicar en pistas de prueba: pasar a
+  # prueba cerrada o a producción se sigue haciendo a mano en Play Console.
+  produccion:
+    name: Despliegue a Google Play (prueba interna)
+    needs: [integracion, rendimiento, aceptacion]
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && inputs.enviar_a_play)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: produccion
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/preparar
+      - name: Revisar el token de Expo
+        if: env.EXPO_TOKEN == ''
+        run: |
+          echo "::error::Falta el secreto EXPO_TOKEN; no se puede compilar ni enviar a Play."
+          exit 1
+      - uses: expo/expo-github-action@v9
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      # Con --no-wait el job termina cuando EAS acepta el build; la compilación
+      # y el envío a Play siguen en EAS (se ven en expo.dev → Builds y Submissions).
+      - name: Build de producción y envío a la prueba interna de Play
+        run: eas build --platform android --profile production --auto-submit --non-interactive --no-wait
