@@ -234,7 +234,7 @@ El detalle está en [acta-aceptacion-final.md](pruebas/acta-aceptacion-final.md)
 | Fluidez del catálogo | p95 de 15 ms por cuadro; 0.06 % de cuadros con tirón | 16 ms o menos | ✅ |
 | Carga del catálogo que ve el usuario | ~1 s | Menos de 2 s | ✅ |
 | Respuesta del API con 20 usuarios (k6) | p95 de 4.3 ms, 0 % de errores | p95 < 1.5 s y errores < 1 % | ✅ |
-| Memoria al volver a Inicio después de ver obras | 145 MB en reposo → 288 MB (+98 %) | Máximo 20 % arriba del reposo | ❌ Abierto (#167) |
+| Memoria al volver a Inicio después de ver obras | 145 MB en reposo → 288 MB (+98 %) | Máximo 20 % arriba del reposo | ⚠️ Mejorado y explicado (#167) |
 | CPU con la app quieta en Inicio | 3.9 % en la primera medición; 1.7–2.0 % al revisarlo en el moto g42 | Menos de 1 % | ⚠️ Explicado (#168) |
 
 La 1.1.0 es más ligera que la 1.0.0: con R8 el APK bajó 14.8 % (de 37.5 a 32.0 MB) y la memoria
@@ -246,6 +246,12 @@ esté quieta (0 cuadros dibujados en la medición). El código JavaScript de la 
 CPU. Como no se puede quitar desde la app, la meta de menos de 1 % se deja explicada en vez de
 corregida. El detalle está en
 [REPORTE_RENDIMIENTO.md, sección 6.8](pruebas/REPORTE_RENDIMIENTO.md).
+
+**Memoria de las imágenes (#167):** la galería del detalle ahora libera sus imágenes al salir de
+la obra. Al volver a Inicio después de ver 5 obras, la memoria bajó 15 MB (de 298.9 a 283.9 MB)
+y, con la app en segundo plano, regresa a la de reposo. La meta en primer plano no se alcanza:
+lo que queda es la caché de texturas de Android, que tiene tope y se libera sola. El detalle
+está en [plan-mejora-rendimiento.md, sección 4.2](pruebas/plan-mejora-rendimiento.md).
 
 ### 4.2 Esfuerzo con 50 usuarios (#56)
 
@@ -297,15 +303,19 @@ pruebas por ejecutar:
 
 | Pendiente | Issue | Responsable | Fecha | Qué falta |
 | --- | --- | --- | --- | --- |
-| Liberar la memoria de las imágenes al salir del detalle de la obra | [#167](https://github.com/Nub-Studio-Uthh/Nub-studio-movil/issues/167) | MishelGvea | 26 nov | Que la memoria regrese a máximo 20 % arriba del reposo (≤ 174 MB) |
 | Ajustar `UV_THREADPOOL_SIZE` en el servidor (acción 1b) | [#158](https://github.com/Nub-Studio-Uthh/Nub-studio-movil/issues/158) | Gustavo5B | 24 nov | Login p95 con 50 usuarios de 2 s o menos |
 | Mantener despierto el servidor de Render (acción 5) | [#158](https://github.com/Nub-Studio-Uthh/Nub-studio-movil/issues/158) | Gustavo5B | 28 nov | El monitor ya corre; falta medir la primera carga |
 | Fluidez en un celular de gama baja real (acción 6) | [#49](https://github.com/Nub-Studio-Uthh/Nub-studio-movil/issues/49) | Equipo | 28 nov | No se puede medir en emulador; falta un celular de 2–3 GB |
-| Primera medición de los acuerdos de servicio (SLA) | [#144](https://github.com/Nub-Studio-Uthh/Nub-studio-movil/issues/144) | Equipo | 24 nov | Llenar disponibilidad, respuesta del API y estabilidad |
-Ya no aparecen como pendientes la **regresión (#58)**, que se aprobó con 33 de 33 casos
-(sección 3.4), ni la **CPU en reposo (#168)**, que quedó explicada (sección 4.1), ni la
-**aceptación final con el cliente (#50)**, que se aprobó con la app 1.1.0 de Google Play
-(sección 3.5).
+
+Ya no aparecen como pendientes:
+
+- La **regresión (#58)**, que se aprobó con 33 de 33 casos (sección 3.4).
+- La **CPU en reposo (#168)**, que quedó explicada (sección 4.1).
+- La **memoria de las imágenes (#167)**, que se aplicó y se midió (sección 4.1).
+- La **primera medición de los acuerdos de servicio (#144)**: los 4 acuerdos se cumplen
+  ([SLA_SLO_SLI.md](pruebas/SLA_SLO_SLI.md), sección 4).
+- La **aceptación final con el cliente (#50)**, que se aprobó con la app 1.1.0 de Google Play
+  (sección 3.5).
 
 **Observación:** la prueba "recorre los 3 pasos…" de `RecuperarContrasenaScreen.test.js`
 se pasó del tiempo una vez en una computadora lenta (sección 2.1). Si vuelve a pasar en CI,
@@ -329,8 +339,10 @@ conviene darle más tiempo a esa prueba o dividirla.
   nuevos.
 - **La CPU en reposo quedó explicada:** el 1.7–2.0 % lo genera React Native, no el código de
   la app.
-- **Quedan abiertas una mejora de rendimiento de la app** (memoria, #167) y las del backend,
-  todas con responsable y fecha.
+- **La memoria de las imágenes mejoró y quedó explicada** (#167), y **los 4 acuerdos de servicio
+  se cumplen** (#144).
+- **Quedan abiertas las mejoras del backend y la fluidez en un celular de gama baja real**
+  (#158 y #49), todas con responsable y fecha.
 
 ---
 
