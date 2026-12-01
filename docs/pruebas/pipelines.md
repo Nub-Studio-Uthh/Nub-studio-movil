@@ -11,7 +11,7 @@ Las pruebas automáticas corren en GitHub Actions con un **pipeline estándar de
 ├── actions/preparar/action.yml   # paso compartido: pnpm, Node 22, pnpm install y carpeta reports/
 └── workflows/
     ├── ci.yml        # en cada Pull Request
-    ├── release.yml   # en ramas release/*, cada lunes y a mano
+    ├── release.yml   # en ramas release/* y main, cada lunes y a mano
     └── manual.yml    # solo a mano (pruebas pesadas)
 ```
 
@@ -162,7 +162,7 @@ Se lanza desde **Actions → Pruebas manuales → Run workflow** con la prueba *
 
 Apoya al issue #57: la aceptación final la da el cliente revisando la app en Expo Go. Esta etapa comprueba antes esos mismos flujos de forma automática y genera el APK que se le entrega.
 
-Solo corre si pasó la regresión (análisis estático, seguridad, unitarias y build). Tiene dos trabajos en secuencia:
+Solo corre si pasó la regresión (análisis estático, seguridad, unitarias y build). Tiene dos trabajos en secuencia, y un tercero solo para publicar:
 
 1. **E2E con Maestro** (issue #90):
    1. Levanta el entorno temporal (base con datos de prueba y backend en `http://localhost:4000`).
@@ -170,6 +170,7 @@ Solo corre si pasó la regresión (análisis estático, seguridad, unitarias y b
    3. Levanta un emulador Android (API 34), instala el APK y conecta el emulador con el backend con `adb reverse tcp:4000 tcp:4000`.
    4. Ejecuta `pnpm test:e2e` con los 8 flujos de `tests/e2e/`. Si uno falla, la etapa falla y el build UAT no se genera.
 2. **Build para el cliente (UAT):** si los flujos pasan, el job lanza `eas build --platform android --profile preview --non-interactive --no-wait` con el secreto `EXPO_TOKEN`. EAS genera un APK de prueba (perfil `preview` en `eas.json`) que aparece en expo.dev, creado por `github-actions`, y se comparte con el cliente para que valide la versión en su teléfono. Con `--no-wait` el job termina en cuanto EAS acepta el build; la compilación sigue en la fila de EAS. Si falta el secreto, el job no falla: muestra el aviso "Falta el secreto EXPO_TOKEN" y omite el build. El recorrido completo hasta Google Play está en [despliegue-continuo.md](../despliegue-continuo.md).
+3. **Despliegue a Google Play (#155):** solo al integrar a `main` o a mano con la opción `enviar_a_play`. Si 03, 05 y 07 pasan, lanza `eas build --platform android --profile production --auto-submit` y EAS Submit sube el AAB a la prueba interna de Play. En `main` el build UAT no corre. Detalle en [despliegue-continuo.md](../despliegue-continuo.md#6-despliegue-continuo-a-google-play-155).
 
 Cada flujo comprueba criterios de aceptación de una historia de usuario y guarda capturas como evidencia:
 
@@ -220,7 +221,7 @@ Los secretos se configuran en **GitHub → Settings → Secrets and variables �
 
 | Secreto | Para qué | Etapas | Estado |
 | --- | --- | --- | --- |
-| `EXPO_TOKEN` | Token del robot `github-actions` (rol Developer) de la organización `nub-studio-uthh` en Expo, para EAS Build. En los logs sale como `***` | 07 (Build UAT) | Configurado (#154) |
+| `EXPO_TOKEN` | Token del robot `github-actions` (rol Developer) de la organización `nub-studio-uthh` en Expo, para EAS Build. En los logs sale como `***` | 07 (Build UAT) y Despliegue a Google Play | Configurado (#154) |
 
 Las etapas 03, 05, 06 y 07 no necesitan secretos: la URL (`http://localhost:4000`) y la cuenta de prueba (`cliente@nubprueba.com`) están escritas en el workflow porque solo existen dentro del entorno temporal.
 
