@@ -7,7 +7,7 @@ tipo de prueba está en su propio documento (columna "Detalle" de la sección 1)
 
 | Dato | Valor |
 | --- | --- |
-| Fecha del reporte | 20 de noviembre de 2026 (actualizado el 24 de noviembre con la regresión y la CPU en reposo) |
+| Fecha del reporte | 20 de noviembre de 2026 (actualizado el 24 de noviembre con la regresión y la CPU en reposo, y el 1 de diciembre con la aceptación final) |
 | Versión probada | **1.0.0** (pruebas manuales y aceptación) y **1.1.0** (compatibilidad, rendimiento y regresión). Las pruebas automáticas se corrieron sobre `develop`, que es la 1.1.0 más el Certificate Pinning (#159) |
 | Plan de pruebas | [PLAN_DE_PRUEBAS.md](PLAN_DE_PRUEBAS.md): 55 casos, de HU-01 a HU-10, requisitos de Google Play y no funcionales |
 | Tipo de compilación | **Release** en todas las pruebas sobre la app; Debug solo para programar (sección 9) |
@@ -35,7 +35,7 @@ todavía no se ejecutan (sección 6), no errores de funcionamiento.
 | Rendimiento (#55, #157) | adb, k6 | 4 mediciones de la app y del API | 4 | 0 | ✅ | [REPORTE_RENDIMIENTO.md](pruebas/REPORTE_RENDIMIENTO.md) |
 | Esfuerzo con 50 usuarios (#56) | k6 | 1 prueba, 2 fases | 1 fase | 1 fase (mejorada) | ⚠️ | [resultados-esfuerzo.md](pruebas/resultados-esfuerzo.md) |
 | Regresión (#58) | Suite automática + app 1.1.0 de Google Play | 33 casos Alta + 3 errores corregidos | 33 + 3 | 0 | ✅ | [resultados-regresion.md](pruebas/resultados-regresion.md) |
-| Aceptación final con el cliente (#50) | Celular Android | — | — | — | ⏳ Pendiente | Sección 6 |
+| Aceptación final con el cliente (#50) | App 1.1.0 de Google Play en celular Android | 15 pasos del flujo, 23 criterios y 3 casos de Google Play y de la 1.1.0 | 15 + 23 + 3 | 0 | ✅ | [acta-aceptacion-final.md](pruebas/acta-aceptacion-final.md) |
 
 **Errores encontrados:** 9 errores registrados en total, **9 corregidos** y **0 abiertos**
 (sección 5).
@@ -210,6 +210,18 @@ regresión. **No hubo regresiones:** 33 de 33 casos aprobados.
 
 El detalle está en [resultados-regresion.md](pruebas/resultados-regresion.md).
 
+### 3.5 Aceptación final con el cliente (#50)
+
+El cliente, **Samuel Trejo**, revisó la app **1.1.0 instalada desde la prueba cerrada de
+Google Play** (moto g42, Android 13, 28 de noviembre de 2026) y **aceptó el flujo completo**: los 15 pasos, de entrar sin cuenta a eliminar
+una cuenta nueva, funcionaron; aceptó **23 de 23 criterios** de HU-01 a HU-10 y los 3 casos de
+Google Play y de la 1.1.0 (eliminar cuenta, aviso de privacidad y editar datos personales). Se
+usó la app publicada y no Expo Go, porque Expo Go no incluye la configuración nativa de la
+versión Release. Es el mismo AAB que Google publicó en producción el 30 de noviembre. No hizo
+observaciones.
+
+El detalle está en [acta-aceptacion-final.md](pruebas/acta-aceptacion-final.md).
+
 ---
 
 ## 4. Rendimiento y esfuerzo
@@ -290,10 +302,10 @@ pruebas por ejecutar:
 | Mantener despierto el servidor de Render (acción 5) | [#158](https://github.com/Nub-Studio-Uthh/Nub-studio-movil/issues/158) | Gustavo5B | 28 nov | El monitor ya corre; falta medir la primera carga |
 | Fluidez en un celular de gama baja real (acción 6) | [#49](https://github.com/Nub-Studio-Uthh/Nub-studio-movil/issues/49) | Equipo | 28 nov | No se puede medir en emulador; falta un celular de 2–3 GB |
 | Primera medición de los acuerdos de servicio (SLA) | [#144](https://github.com/Nub-Studio-Uthh/Nub-studio-movil/issues/144) | Equipo | 24 nov | Llenar disponibilidad, respuesta del API y estabilidad |
-| Aceptación final con el cliente | [#50](https://github.com/Nub-Studio-Uthh/Nub-studio-movil/issues/50) | Equipo | — | Presentar la versión candidata a Samuel Trejo |
-
 Ya no aparecen como pendientes la **regresión (#58)**, que se aprobó con 33 de 33 casos
-(sección 3.4), ni la **CPU en reposo (#168)**, que quedó explicada (sección 4.1).
+(sección 3.4), ni la **CPU en reposo (#168)**, que quedó explicada (sección 4.1), ni la
+**aceptación final con el cliente (#50)**, que se aprobó con la app 1.1.0 de Google Play
+(sección 3.5).
 
 **Observación:** la prueba "recorre los 3 pasos…" de `RecuperarContrasenaScreen.test.js`
 se pasó del tiempo una vez en una computadora lenta (sección 2.1). Si vuelve a pasar en CI,
@@ -309,7 +321,8 @@ conviene darle más tiempo a esa prueba o dividirla.
   `src/utils` es de 98.5 %.
 - **Las pruebas manuales pasan:** 54 de 55 casos se aprobaron a la primera, y el único fallo
   ya se corrigió en el backend.
-- **El cliente aceptó HU-01 a HU-10** (24 de 24 criterios).
+- **El cliente aceptó HU-01 a HU-10** (24 de 24 criterios) y después **el flujo completo
+  de la app 1.1.0 de Google Play** (23 de 23 criterios, #50).
 - **Se encontraron 9 errores y los 9 están corregidos.** Tres los reportaron los testers de
   Google Play y salieron en la 1.1.0.
 - **La regresión pasó:** 33 de 33 casos Alta en la app 1.1.0 de Google Play, sin errores
@@ -317,7 +330,7 @@ conviene darle más tiempo a esa prueba o dividirla.
 - **La CPU en reposo quedó explicada:** el 1.7–2.0 % lo genera React Native, no el código de
   la app.
 - **Quedan abiertas una mejora de rendimiento de la app** (memoria, #167) y las del backend,
-  todas con responsable y fecha, además de la aceptación final con el cliente.
+  todas con responsable y fecha.
 
 ---
 
