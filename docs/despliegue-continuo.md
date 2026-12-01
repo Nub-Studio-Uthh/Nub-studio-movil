@@ -31,12 +31,16 @@ las ramas y el versionado, en [branching-strategy.md](./branching-strategy.md).
           ▼                                                   │
          main ── tag vX.Y.Z                                   │
           │                                                   │
-          │  eas build --profile production   (a mano; #155   │
-          │  AAB firmado, versionCode + 1      lo automatiza) │
+          │  push ─> release.yml: 04 · 03 · 05 · 07 en verde  │
+          │  ─> job "Despliegue a Google Play" (#155)         │
+          │     eas build --profile production --auto-submit  │
+          │     AAB firmado, versionCode + 1                  │
           ▼                                                   │
    Google Play Console                                        │
-     Prueba cerrada (alpha) ─> revisión de Google ─> testers  │
-     Producción (1.1.0 publicada el 30/11/2026)               │
+     Prueba interna  (la sube EAS Submit, automático)         │
+       └─> Prueba cerrada (alpha) ─> revisión ─> testers      │
+             (a mano en Play Console)                         │
+     Producción (1.1.0 publicada el 30/11/2026, a mano)       │
                                                               │
    PR release/x.y.z ─> develop  (cierra el release) ◀─────────┘
 ```
@@ -48,8 +52,9 @@ las ramas y el versionado, en [branching-strategy.md](./branching-strategy.md).
 | Pipeline de release | GitHub Actions (`release.yml`) | Sí, al subir la rama | Pruebas 04, 03, 05 y 07 en verde |
 | Build UAT | EAS Build, perfil `preview` | Sí, job 07 del pipeline | APK en expo.dev para la prueba manual |
 | Integrar a `main` y etiquetar | GitHub (PR) y Git | No | `main` = versión publicada; tag `vX.Y.Z` |
-| Build de producción | EAS Build, perfil `production` | **No** (pendiente, #155) | AAB firmado con `versionCode` nuevo |
-| Envío a Play | Play Console | **No** (pendiente, #155) | Versión en la pista de prueba cerrada |
+| Build de producción | EAS Build, perfil `production` | **Sí**, job "Despliegue a Google Play" al integrar a `main` (#155) | AAB firmado con `versionCode` nuevo |
+| Envío a Play | EAS Submit | **Sí**, al terminar el build (#155) | Versión en la pista **Prueba interna** |
+| Promover a prueba cerrada y producción | Play Console | No (decisión del equipo) | Versión para testers y, después, para el público |
 | Regresar el release a `develop` | GitHub (PR) | No | `develop` con la versión y el CHANGELOG |
 
 ---
@@ -59,7 +64,7 @@ las ramas y el versionado, en [branching-strategy.md](./branching-strategy.md).
 | Herramienta | Para qué se usa | Por qué |
 | --- | --- | --- |
 | **EAS Build** (Expo Application Services) | Compilar el APK de prueba y el AAB de Play en la nube | Es la herramienta oficial de Expo SDK 57, el SDK de la app. Compila sin Android Studio ni Gradle local, siempre en una máquina limpia, y guarda la llave de firma (keystore) en Expo, así no vive en ninguna laptop ni en el repositorio. |
-| **EAS Submit** | Enviar el AAB a Google Play | Planeado en #155. Hoy el AAB se sube a mano en Play Console. |
+| **EAS Submit** | Enviar el AAB a Google Play | Viene con EAS y usa la API de Google Play con una cuenta de servicio. Sube el AAB a la prueba interna sin entrar a Play Console (#155). |
 | **GitHub Actions** | Correr las pruebas y lanzar el build UAT | El repositorio ya vive en GitHub, las reglas de rama exigen sus checks y no requiere otro servicio. |
 | **Google Play Console** | Distribuir la app a testers y, después, a producción | Es la tienda objetivo del proyecto. Con **Play App Signing**, Google vuelve a firmar el AAB con su propia llave; la llave de EAS solo sirve como llave de subida. |
 
@@ -78,7 +83,7 @@ mismo que EAS ya hace con Expo).
 | `eas.json` → `cli.appVersionSource: "remote"` | El `versionCode` de Android lo guarda EAS, no el repositorio | No hay que editar el `versionCode` a mano ni puede chocar entre ramas. |
 | `eas.json` → perfil `preview` | Entorno `preview`, `distribution: internal`, `buildType: apk` | APK que se instala desde el enlace de expo.dev. Lo usa el build UAT. **No sube el `versionCode`**. |
 | `eas.json` → perfil `production` | Entorno `production`, `autoIncrement: true`, salida AAB | Archivo que se sube a Play. Cada build suma 1 al `versionCode` (la 1.0.0 fue el 3 y la 1.1.0 el 4). |
-| `eas.json` → `submit.production` | — | Aún no existe; lo agrega #155 con la pista de Play. |
+| `eas.json` → `submit.production` | `track: internal`, `releaseStatus: completed` | Pista de Play a la que EAS Submit sube el AAB del perfil `production` (#155). Solo la ven los testers internos. |
 | `app.json` → `expo.version` | `versionName` que ven los usuarios (por ejemplo 1.1.0) | Se cambia en cada `release/x.y.z`, siguiendo SemVer. |
 | `app.json` → `android.package` | `com.nubstudio.movil` | Identifica la app en Play. **No se puede cambiar** después de publicada. |
 | `app.json` → `android.blockedPermissions` | Permisos que se quitan del manifiesto | Play revisa los permisos; solo quedan internet y estado de red. |
@@ -89,16 +94,16 @@ mismo que EAS ya hace con Expo).
 | `package.json` → `version` | Igual que `expo.version` | Se actualiza junto con `app.json`. |
 | `CHANGELOG.md` | Notas de cada versión | Base de las notas de la versión en Play Console. |
 | `.github/workflows/ci.yml` | Checks de cada PR | `develop` y `main` exigen 01, 08, 02 y Build de Android. |
-| `.github/workflows/release.yml` | Pipeline de release y job UAT | Corre al subir `release/**`, cada lunes sobre `develop` y a mano. |
+| `.github/workflows/release.yml` | Pipeline de release, job UAT y job de despliegue a Play | Corre al subir `release/**` y `main`, cada lunes sobre `develop` y a mano. El despliegue a Play solo corre en `main` o a mano con la opción `enviar_a_play`. |
 
 ### 3.2 Secretos y variables
 
 | Elemento | Dónde vive | Para qué |
 | --- | --- | --- |
-| `EXPO_TOKEN` | GitHub → Settings → Secrets and variables → Actions | Token del robot `github-actions` (rol **Developer**) de la organización `nub-studio-uthh` en Expo. El job UAT lo usa para lanzar `eas build`. En los logs sale como `***`. Configurado en #154. |
+| `EXPO_TOKEN` | GitHub → Settings → Secrets and variables → Actions | Token del robot `github-actions` (rol **Developer**) de la organización `nub-studio-uthh` en Expo. El job UAT y el job de despliegue lo usan para lanzar `eas build`. En los logs sale como `***`. Configurado en #154. |
 | `EXPO_PUBLIC_API_URL` | EAS → Environment variables, entornos `preview` y `production` | URL del backend en Render que queda dentro de la app. Es pública: nunca lleva secretos. |
 | Llave de firma (keystore) | EAS → Credentials (`Build Credentials ... (default)`) | Firma el AAB y el APK. No está en el repositorio ni en ninguna laptop. |
-| Cuenta de servicio de Google Play (JSON) | — | Pendiente (#155). Se guardará en EAS, nunca en el repositorio. |
+| Cuenta de servicio de Google Play (JSON) | EAS → proyecto `nub-studio` → Credentials → Android `com.nubstudio.movil` → *Google service account key for Expo Submit* | Cuenta `eas-submit@nub-studio-play.iam.gserviceaccount.com` del proyecto de Google Cloud `nub-studio-play`, con la Google Play Android Developer API habilitada. En Play Console solo tiene permisos de la app NUB Studio: ver la información (solo lectura) y lanzar a pistas de prueba; **no puede publicar en producción**. La llave no está en el repositorio, ni en GitHub, ni en ninguna laptop (#155). |
 
 `EXPO_PUBLIC_WEB_URL` aparece en `.env.example` para desarrollo local, pero no está en EAS: la
 define `src/constants/links.js` y ninguna pantalla la usa todavía.
@@ -115,7 +120,7 @@ define `src/constants/links.js` y ninguna pantalla la usa todavía.
 | Versión | `versionCode` | Tag | Pista de Play |
 | --- | --- | --- | --- |
 | 1.0.0 | 3 | `v1.0.0` | Prueba cerrada (alpha) |
-| 1.1.0 | 4 | `v1.1.0` | Prueba cerrada (alpha) |
+| 1.1.0 | 4 | `v1.1.0` | Prueba cerrada (alpha) y Producción |
 
 ---
 
@@ -126,10 +131,12 @@ define `src/constants/links.js` y ninguna pantalla la usa todavía.
 | **Desarrollo** | `pnpm start` con Expo Go o build de desarrollo | Local (`.env`) | — | — | El equipo |
 | **Pruebas automáticas** | GitHub Actions, entorno temporal | PostgreSQL y backend temporales | — (APK local con `PERMITIR_HTTP=true`) | — | Pipelines 03, 05, 06 y 07 |
 | **Staging / UAT** | APK desde el enlace de expo.dev | Render | `preview` | — | Prueba manual del equipo y del cliente antes de publicar |
+| **Prueba interna** | App instalada desde Play | Render | `production` | **Prueba interna** | El equipo; la llena EAS Submit (#155) |
 | **Pre-producción** | App instalada desde Play | Render | `production` | **Prueba cerrada (alpha)** | 12+ testers inscritos |
 | **Producción** | App instalada desde Play | Render | `production` | **Producción** | Público: 1.1.0 publicada el 30/11/2026 en México |
 
-- El mismo AAB que pasa la prueba cerrada se **promueve** a producción; no se compila otra vez.
+- El mismo AAB se **promueve** de prueba interna a prueba cerrada y de ahí a producción; no se
+  compila otra vez.
 - **Staging y producción comparten el backend de Render.** No hay un backend de staging aparte,
   así que en la prueba del APK no se deben hacer pagos reales ni borrar datos de otras cuentas.
 - No se usan actualizaciones OTA (EAS Update): todo cambio de la app pasa por un build nuevo y
@@ -172,7 +179,8 @@ con la siguiente versión, que se publica en producción como actualización.
 
 ## 5. Paso a paso de una versión
 
-Así se liberó la 1.1.0 (noviembre de 2026).
+Así se liberó la 1.1.0 (noviembre de 2026). Desde #155, los pasos 7 y 8 los hace el pipeline;
+quedan como respaldo por si EAS Submit falla.
 
 1. **Crear la rama de release** desde `develop`: `release/x.y.z`.
 2. **Preparar la versión** en un commit `chore: preparar la versión x.y.z`: `version` en
@@ -205,18 +213,38 @@ Así se liberó la 1.1.0 (noviembre de 2026).
 
 ---
 
-## 6. Pendiente: despliegue continuo completo (#155)
+## 6. Despliegue continuo a Google Play (#155)
 
-Hoy el build de producción y la subida a Play son manuales (pasos 7 y 8). #155 los automatiza:
+El build de producción y la subida a Play ya no se hacen a mano. Al integrar una versión a
+`main`, `release.yml` corre las pruebas y, si 03, 05 y 07 pasan, el job **Despliegue a Google
+Play (prueba interna)**:
 
-1. Una cuenta de servicio de Google Cloud con permiso de publicación en Play Console; su llave
-   JSON se guarda en EAS.
-2. El perfil `submit.production` en `eas.json` con la pista de Play.
-3. Un job de producción en `release.yml` que, al integrar a `main`, corra
-   `eas build --platform android --profile production --auto-submit`.
+1. Revisa que exista `EXPO_TOKEN`; si falta, falla (no se omite en silencio como el UAT).
+2. Ejecuta `eas build --platform android --profile production --auto-submit --non-interactive --no-wait`.
+3. EAS compila el AAB con `versionCode` + 1 y, al terminar, **EAS Submit** lo sube a la pista
+   **Prueba interna** con la cuenta de servicio guardada en EAS.
 
-Cuando #155 esté listo, el diagrama de la sección 1 pasa de "a mano" a automático y este
-documento se actualiza.
+El job corre en el entorno de GitHub `produccion`, que guarda el historial de despliegues en la
+pestaña *Deployments* del repositorio. Si se quiere que alguien apruebe antes de cada envío, se
+agrega en Settings → Environments → `produccion` → *Required reviewers*.
+
+**Qué sigue siendo manual (a propósito):** pasar la versión de prueba interna a prueba cerrada y
+a producción en Play Console. La cuenta de servicio no tiene permiso de producción, así que una
+falla del pipeline nunca puede llegar al público.
+
+**Correrlo a mano** (por ejemplo, para comprobarlo sin sacar versión): Actions → Release → Run
+workflow → elegir la rama → marcar `enviar_a_play` → Run workflow. Sube el `versionCode`, pero
+la versión solo llega a la prueba interna.
+
+**Dónde se ve el resultado:** expo.dev → `nub-studio` → Builds y Submissions; Play Console →
+Probar y lanzar → Pruebas → Prueba interna.
+
+| Configuración (01/12/2026) | Estado |
+| --- | --- |
+| Proyecto de Google Cloud `nub-studio-play` con la Google Play Android Developer API | Hecho |
+| Cuenta de servicio `eas-submit@…` invitada en Play Console (solo NUB Studio, pistas de prueba) | Hecho |
+| Llave JSON en EAS, asignada a Expo Submit (también quedó en FCM V1) | Hecho |
+| `submit.production` en `eas.json` y job en `release.yml` | Hecho |
 
 ---
 
@@ -229,6 +257,8 @@ documento se actualiza.
 | "App no instalada" o "conflicto con un paquete existente" al instalar el APK | El teléfono tiene la versión de Play, firmada con la llave de Google | Desinstalar la versión de Play, instalar el APK y, al terminar, reinstalar desde Play. |
 | Play rechaza el AAB por el `versionCode` | Se subió un número que ya existe | Volver a compilar con el perfil `production`; `autoIncrement` asigna uno nuevo. |
 | La app no se conecta al backend después de una actualización | Render cambió a una autoridad que no está en los pines (a partir de la 1.2.0) | Revisar la cadena del certificado antes de cada release ([seguridad.md](./seguridad.md), sección 7). |
+| El job "Despliegue a Google Play" falla con un error de permisos de Google | La cuenta de servicio perdió el permiso en Play Console o la llave se borró de EAS | Revisar en Play Console → Usuarios y permisos que `eas-submit@…` tenga "Lanzar apps a los segmentos de pruebas" para NUB Studio, y en EAS que la llave siga asignada a Expo Submit. |
+| EAS Submit dice que el `versionCode` ya existe | Se subió ese número antes | Volver a correr el job: `autoIncrement` asigna el siguiente. |
 | El pipeline de cada lunes genera un build en EAS | `release.yml` corre cada lunes sobre `develop` y el job UAT ya tiene `EXPO_TOKEN` | Es esperado. Cada build gasta del plan gratuito de EAS; si el plan se agota, el job UAT puede fallar, pero las demás etapas no se ven afectadas. |
 
 ---
